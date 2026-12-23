@@ -1,16 +1,30 @@
 {
-  "name": "express",
+  "name": "nose-pickers",
   "version": "1.0.0",
   "description": "",
   "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "db:auth": "pnpm dlx auth@1.7.31 migrate --config src/lib/auth.ts"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@types/express": "^5.0.0",
-    "express": "^4.18.2"
+    "better-auth": "^1.7.31",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0"
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "tailwindcss": "^4.3.5",
+    "typescript": "7.1.2"
   }
 }

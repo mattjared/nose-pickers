@@ -3,26 +3,30 @@ import Link from "next/link"
 import { appConfigured } from "@/lib/db"
 import { requireAdminPage } from "@/lib/admin-page"
 import { AdminHeading } from "@/app/admin/admin-nav"
-import { getGames, getPicks } from "@/lib/family"
+import { getFamilyMembers, getGames, getPicks } from "@/lib/family"
 
 export default async function AdminPage() {
   if (!appConfigured()) redirect("/")
   await requireAdminPage()
-  const [games, picks] = await Promise.all([getGames(), getPicks()])
-  const scored = games.filter((game) => game.result_team_id !== null).length
+  const [games, members, picks] = await Promise.all([getGames(), getFamilyMembers(), getPicks()])
+  const now = Date.now()
+  const openGames = games.filter((game) => Date.parse(game.starts_at) > now)
+  const awaitingResult = games.filter((game) => Date.parse(game.starts_at) <= now && !game.result_team_id).length
+  const pickedKeys = new Set(picks.map((pick) => `${pick.game_id}:${pick.member_id}`))
+  const missingPicks = openGames.reduce((total, game) => total + members.filter((member) => !pickedKeys.has(`${game.id}:${member.id}`)).length, 0)
   const views = [
     { href: "/admin/accounts", title: "Account management", detail: "Add family players, connect sign-in accounts, and manage admin access." },
-    { href: "/admin/games", title: "Game management", detail: "Add games quickly, organize them by season, and enter final scores." },
-    { href: "/admin/picks", title: "Pick manager", detail: "Enter or update picks for any family member, including players without a device." },
+    { href: "/admin/games", title: "Game management", detail: "Add this week’s matchups, then set the winner of a finished game from one dropdown." },
+    { href: "/admin/picks", title: "Pick manager", detail: "Make a pick for anyone with a single dropdown, including players without a device." },
   ]
 
   return (
     <main className="mx-auto w-full max-w-[1200px] px-6 pt-12 pb-24 sm:pt-16">
       <AdminHeading title="Admin home" description="Choose the task you want to manage." />
       <dl className="mt-10 grid grid-cols-3 gap-4 border-y border-line py-6 sm:gap-8">
-        <Stat label="Games" value={games.length} />
-        <Stat label="Scored" value={scored} />
-        <Stat label="Picks" value={picks.length} />
+        <Stat label="Open games" value={openGames.length} />
+        <Stat label="Needs a result" value={awaitingResult} />
+        <Stat label="Picks still missing" value={missingPicks} />
       </dl>
       <div className="mt-8 grid gap-3 md:grid-cols-3">
         {views.map((view) => (

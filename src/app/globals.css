@@ -106,6 +106,17 @@
     background: #333;
   }
 
+  /* Submit control that only matters when scripting is unavailable. */
+  .script-fallback {
+    display: inline-flex;
+  }
+
+  @media (scripting: enabled) {
+    .script-fallback {
+      display: none;
+    }
+  }
+
   .skip-link {
     position: absolute;
     left: 16px;

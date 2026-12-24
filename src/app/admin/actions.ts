@@ -65,22 +65,31 @@ export async function addTeamAction(formData: FormData) {
   refreshAdmin()
 }
 
-export async function saveGameResultAction(formData: FormData) {
+/**
+ * Records who won. The game is bound per row, so changing the single winner
+ * select is the whole interaction. Scores are not touched here.
+ */
+export async function setGameWinnerAction(gameId: string, formData: FormData) {
   await requireAdmin()
-  const gameId = text(formData, "gameId", 80)
   const resultTeamId = text(formData, "resultTeamId", 80) || null
-  const homeScore = numberOrNull(formData.get("homeScore"))
-  const awayScore = numberOrNull(formData.get("awayScore"))
-  if (!gameId || (homeScore === null) !== (awayScore === null)) return
+  if (!gameId) return
   const game = await pool.query<{ home_team_id: string; away_team_id: string }>(
     `SELECT home_team_id, away_team_id FROM games WHERE id = $1`, [gameId],
   )
   const row = game.rows[0]
   if (!row || (resultTeamId && resultTeamId !== row.home_team_id && resultTeamId !== row.away_team_id)) return
-  await pool.query(
-    `UPDATE games SET result_team_id = $2, home_score = $3, away_score = $4 WHERE id = $1`,
-    [gameId, resultTeamId, homeScore, awayScore],
-  )
+  await pool.query(`UPDATE games SET result_team_id = $2 WHERE id = $1`, [gameId, resultTeamId])
+  refreshAdmin()
+}
+
+/** Optional final score, kept separate so entering a winner stays a one-step action. */
+export async function saveGameScoreAction(formData: FormData) {
+  await requireAdmin()
+  const gameId = text(formData, "gameId", 80)
+  const homeScore = numberOrNull(formData.get("homeScore"))
+  const awayScore = numberOrNull(formData.get("awayScore"))
+  if (!gameId || (homeScore === null) !== (awayScore === null)) return
+  await pool.query(`UPDATE games SET home_score = $2, away_score = $3 WHERE id = $1`, [gameId, homeScore, awayScore])
   refreshAdmin()
 }
 

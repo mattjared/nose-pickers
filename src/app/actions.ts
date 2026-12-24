@@ -12,29 +12,47 @@ export async function signOutAction() {
   redirect("/login")
 }
 
+/** Form-driven pick from the member dashboard, where a team button submits the form. */
 export async function savePickAction(formData: FormData) {
+  await savePick(String(formData.get("gameId") ?? ""), String(formData.get("memberId") ?? ""), String(formData.get("pickedTeamId") ?? ""))
+}
+
+/**
+ * Pick manager entry point: the game and member are bound per row, so changing the
+ * single select is the whole interaction. An empty team value clears the pick.
+ */
+export async function setPickAction(gameId: string, memberId: string, formData: FormData) {
+  await savePick(gameId, memberId, String(formData.get("pickedTeamId") ?? ""))
+}
+
+async function savePick(gameId: string, requestedMemberId: string, pickedTeamId: string) {
   const { session, member } = await getCurrentMember()
   if (!session || !member) redirect("/login")
 
-  const gameId = String(formData.get("gameId") ?? "")
-  const requestedMemberId = String(formData.get("memberId") ?? "")
-  const pickedTeamId = String(formData.get("pickedTeamId") ?? "")
   const admin = await isAdmin(session)
   const targetMemberId = admin ? requestedMemberId : member.id
-  if (!targetMemberId) return
+  if (!targetMemberId || !gameId) return
 
   const [members, games] = await Promise.all([getFamilyMembers(), getGames()])
   const targetExists = members.some((familyMember) => familyMember.id === targetMemberId)
   const game = games.find((item) => item.id === gameId)
-  if (!targetExists || !game || (pickedTeamId !== game.home_team_id && pickedTeamId !== game.away_team_id)) return
+  if (!targetExists || !game) return
+  if (pickedTeamId && pickedTeamId !== game.home_team_id && pickedTeamId !== game.away_team_id) return
   if (Date.parse(game.starts_at) <= Date.now()) return
 
-  await pool.query(
-    `INSERT INTO picks (game_id, member_id, picked_team_id, updated_by)
-     VALUES ($1, $2, $3, $4)
-     ON CONFLICT (game_id, member_id) DO UPDATE
-       SET picked_team_id = EXCLUDED.picked_team_id, updated_by = EXCLUDED.updated_by, updated_at = now()`,
-    [gameId, targetMemberId, pickedTeamId, session.user.id],
-  )
+  if (pickedTeamId) {
+    await pool.query(
+      `INSERT INTO picks (game_id, member_id, picked_team_id, updated_by)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (game_id, member_id) DO UPDATE
+         SET picked_team_id = EXCLUDED.picked_team_id, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [gameId, targetMemberId, pickedTeamId, session.user.id],
+    )
+  } else {
+    await pool.query(`DELETE FROM picks WHERE game_id = $1 AND member_id = $2`, [gameId, targetMemberId])
+  }
+
   revalidatePath("/")
+  revalidatePath("/admin")
+  revalidatePath("/admin/picks")
 }

@@ -17,9 +17,26 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
 })
 
+const title = "Nose Pickers"
+const description = "The family pick’em. Tap the team you think will win, then see who called it."
+
+// Share previews need absolute image URLs. Production uses the real domain; preview
+// deployments and local development fall back to their own address.
+const siteUrl =
+  process.env.BETTER_AUTH_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : "http://localhost:3000")
+
 export const metadata: Metadata = {
-  title: "Nose Pickers",
-  description: "Nose Pickers: a simple web app built with Next.js and Vercel.",
+  metadataBase: new URL(siteUrl),
+  title,
+  description,
+  applicationName: title,
+  openGraph: { type: "website", siteName: title, title, description, url: "/" },
+  twitter: { card: "summary_large_image", title, description },
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

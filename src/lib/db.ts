@@ -1,4 +1,3 @@
-import "server-only"
 import { Pool } from "pg"
 
 const globalForDatabase = globalThis as typeof globalThis & { nosePickersPool?: Pool }

@@ -8,7 +8,7 @@ A simple family pick’em app for NFL and other games. Family members pick a sid
 - Better Auth for email and password sign-in
 - Supabase Postgres connected through the Vercel Marketplace integration
 - The server connects to Postgres with `pg` and `POSTGRES_URL`.
-- No Supabase SDK, Supabase API key, or Supabase client is used in browser code. The `src/lib/db.ts`, `src/lib/auth.ts`, and `src/lib/family.ts` modules are marked `server-only` so Next.js rejects accidental client imports.
+- No Supabase SDK, Supabase API key, or Supabase client is used in browser code. Family data access is marked `server-only`; the database and auth modules are only imported from server components, server actions, and the Better Auth route. The Better Auth config stays loadable by its CLI for database migrations.
 - Browser sign-in calls the app's Better Auth route at `/api/auth/*`; it never connects to Supabase.
 
 This keeps the database credential out of browser bundles. Database access and role checks run on the server. Supabase's dashboard and SQL Editor are administrative tools; treat access to them as privileged.
@@ -25,6 +25,7 @@ Configure these in **Vercel → Project → Settings → Environment Variables**
 | `ADMIN_EMAIL` | The email address for the first admin account | Choose this yourself; use the same address when signing up. |
 | `ADMIN_BOOTSTRAP_CODE` | A private, hard-to-guess one-time signup code | Choose this yourself. Remove it after the first admin account is created. |
 | `FAMILY_INVITE_CODE` | A private signup code for family accounts | Choose and share it privately with family members. |
+| `NEXT_PUBLIC_LOGODEV_PUBLISHABLE_KEY` | Optional Logo.dev publishable key for NFL logo images | Logo.dev dashboard. This is a public display key; it is not a database credential. |
 
 You do **not** need to configure `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_URL`, or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` for this app. Do not add a `NEXT_PUBLIC_` prefix to `POSTGRES_URL` or any secret. The integration may provide additional variables; this code does not read them.
 
@@ -47,15 +48,23 @@ Use separate Vercel environment scopes deliberately:
 
    `.env.local` is ignored by Git. Keep it private.
 
-4. Create Better Auth's tables. For the Production database, run the migration through Vercel so the production `POSTGRES_URL` is supplied without copying it into a file:
+4. Create Better Auth's tables. Vercel may refuse to pull Marketplace secret values for a production CLI command. For the local migration, open Supabase Studio, click **Connect**, select **Session pooler**, and copy its connection URI. Put it in a local, Git-ignored `.env` file in the project root (replace the password placeholder; do not commit or share this file):
 
    ```bash
-   vercel env run -e production -- pnpm db:auth
+   POSTGRES_URL='paste-the-session-pooler-URI-here'
    ```
 
-   For a separate Development database, run `pnpm db:auth` after pulling Development variables locally.
+   Run the Better Auth migration against that Supabase database:
 
-5. In the Supabase SQL Editor for the Production database, run [`supabase/migrations/0001_family_picks.sql`](supabase/migrations/0001_family_picks.sql). It creates `family_members`, `games`, and `picks`. Apply the same SQL to the separate Development database if you use one.
+   ```bash
+   pnpm db:auth
+   ```
+
+   If you use separate Supabase databases for Production and Development, use the matching database's Session pooler URI for each migration. Supabase provides connection strings in the project's **Connect** dialog. If you reset the database password to obtain a URI, update or reconnect the Vercel integration as needed because existing password-based URLs may stop working.
+
+5. For a new empty app database, run [`supabase/migrations/0001_family_picks.sql`](supabase/migrations/0001_family_picks.sql) in Supabase SQL Editor. It creates the family, team, game, and pick tables and seeds the built-in professional team catalog.
+
+   If you already ran the older schema with text team names, run [`supabase/migrations/0002_teams_and_winner.sql`](supabase/migrations/0002_teams_and_winner.sql), then [`supabase/migrations/0003_team_logo_url.sql`](supabase/migrations/0003_team_logo_url.sql), once each. These migrations add team IDs, backfill existing games and picks, and use existing numeric final scores to fill a winner where one can be derived. Back up first. Do not rerun `0001` on the existing database. Then run [`supabase/migrations/0004_more_team_logos_and_premier_league.sql`](supabase/migrations/0004_more_team_logos_and_premier_league.sql) to add MLB and WNBA Logo.dev URLs and the Premier League catalog. A fresh database gets those teams from the updated `0001` seed. If you already ran an earlier copy of `0001`, run `0004` to update the existing catalog; do not rerun `0001`.
 6. Run the app locally and create the first admin account using Development variables:
 
    ```bash
@@ -70,9 +79,9 @@ Use separate Vercel environment scopes deliberately:
 
 - Family members create an account with their name, email, password, and invite code.
 - In **Admin panel → Family members**, add a player without a login, or link an existing account after that person signs up.
-- Add game matchups and start times manually. Picks lock when each game starts.
-- Enter final scores in the admin panel. The leaderboard updates with one point per correct pick.
+- Add matchups by selecting saved teams and setting the event/week and start time. Team names are selected from the catalog, not retyped for each game. Add a new or college team once under Game management → Team catalog. Picks lock when each game starts.
+- Set the winning team as the result. Optional actual final scores are stored for display and do not determine the winner. The leaderboard gives one point for a pick matching the selected winner.
 
 ## Manual data import
 
-Small CSV files can be imported with Supabase's Table Editor. Import games into `games`, non-login people into `family_members`, and picks into `picks` only after matching `game_id` and `member_id` values exist. Create login accounts through Better Auth in the app; do not insert password/account rows manually. The admin UI currently adds one game or score at a time and has no CSV upload.
+Small CSV files can be imported with Supabase's Table Editor. The normalized model uses `teams.id` in `games.home_team_id`, `games.away_team_id`, and `games.result_team_id`, and `picks.picked_team_id`. Import teams first, then games using those team UUIDs, then picks using the game and family-member UUIDs. Family members without logins can be imported to `family_members`; create sign-in accounts through Better Auth in the app and link them to family members. Do not insert passwords or Better Auth account rows manually. The admin UI handles one game, team, or result at a time; it has no CSV upload. Team records include an optional `logo_url`. NBA logos use the NBA CDN directly. NFL Logo.dev URLs use a public key in `NEXT_PUBLIC_LOGODEV_PUBLISHABLE_KEY`; this display key is not a Supabase credential.

@@ -3,12 +3,13 @@
 import { useState } from "react"
 import { findTeam } from "@/lib/teams"
 
-export function TeamLogo({ sport, team, size = 48 }: { sport: string; team: string; size?: number }) {
+export function TeamLogo({ sport, team, logoUrl, size = 48 }: { sport: string; team: string; logoUrl?: string | null; size?: number }) {
   const match = findTeam(sport, team)
   const [failed, setFailed] = useState(false)
   const dimension = { width: size, height: size }
+  const source = logoUrl ? resolveLogoUrl(logoUrl) : match?.logoUrl ?? undefined
 
-  if (!match?.logo || failed) {
+  if (!source || failed) {
     return (
       <span
         aria-hidden="true"
@@ -22,7 +23,7 @@ export function TeamLogo({ sport, team, size = 48 }: { sport: string; team: stri
 
   return (
     <img
-      src={match.logo}
+      src={source}
       alt=""
       width={size}
       height={size}
@@ -37,6 +38,8 @@ export function TeamLogo({ sport, team, size = 48 }: { sport: string; team: stri
 export function TeamPickButton({
   sport,
   team,
+  teamId,
+  logoUrl,
   selected,
   locked,
   preview = false,
@@ -45,6 +48,8 @@ export function TeamPickButton({
 }: {
   sport: string
   team: string
+  teamId: string
+  logoUrl?: string | null
   selected: boolean
   locked: boolean
   preview?: boolean
@@ -67,7 +72,7 @@ export function TeamPickButton({
   const body =
     layout === "hero" ? (
       <>
-        <TeamLogo sport={sport} team={team} size={56} />
+        <TeamLogo sport={sport} team={team} logoUrl={logoUrl} size={56} />
         <span className="block w-full min-w-0">
           {side ? <span className="block text-xs text-muted">{side}</span> : null}
           {city ? <span className="mt-1 block truncate text-sm text-secondary">{city}</span> : null}
@@ -79,7 +84,7 @@ export function TeamPickButton({
       </>
     ) : (
       <>
-        <TeamLogo sport={sport} team={team} size={36} />
+        <TeamLogo sport={sport} team={team} logoUrl={logoUrl} size={36} />
         <span className="min-w-0">
           {city ? <span className="block truncate text-xs leading-4 text-secondary">{city}</span> : null}
           <span className="block truncate text-sm font-medium">{name}</span>
@@ -98,18 +103,32 @@ export function TeamPickButton({
   }
 
   return (
-    <button type="submit" name="pickedTeam" value={team} disabled={locked} aria-pressed={selected} aria-label={ariaLabel} className={className}>
+    <button type="submit" name="pickedTeamId" value={teamId} disabled={locked} aria-pressed={selected} aria-label={ariaLabel} className={className}>
       {body}
     </button>
   )
 }
 
-export function TeamInline({ sport, team }: { sport: string; team: string }) {
+export function TeamInline({ sport, team, logoUrl }: { sport: string; team: string; logoUrl?: string | null }) {
   const match = findTeam(sport, team)
   return (
     <span className="inline-flex items-center gap-1.5 align-middle">
-      <TeamLogo sport={sport} team={team} size={18} />
+      <TeamLogo sport={sport} team={team} logoUrl={logoUrl} size={18} />
       <span className="font-medium text-ink">{match?.label ?? team}</span>
     </span>
   )
+}
+
+function resolveLogoUrl(value: string) {
+  try {
+    const url = new URL(value)
+    if (url.hostname === "img.logo.dev" && !url.searchParams.has("token")) {
+      const token = process.env.NEXT_PUBLIC_LOGODEV_PUBLISHABLE_KEY
+      if (!token) return ""
+      url.searchParams.set("token", token)
+    }
+    return url.toString()
+  } catch {
+    return ""
+  }
 }

@@ -3,7 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google"
 import Link from "next/link"
 import { signOutAction } from "@/app/actions"
 import { appConfigured } from "@/lib/db"
-import { getSession } from "@/lib/family"
+import { getCurrentMember, isAdmin } from "@/lib/family"
 import "./globals.css"
 
 const geistSans = Geist({
@@ -23,7 +23,8 @@ export const metadata: Metadata = {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const session = appConfigured() ? await getSession() : null
+  const { session, member } = appConfigured() ? await getCurrentMember() : { session: null, member: null }
+  const admin = session && member ? await isAdmin(session) : false
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
       <body className="bg-canvas font-sans text-ink antialiased">
@@ -39,6 +40,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
               <Link href="/" className="rounded-md px-2 py-2 text-sm text-secondary hover:bg-line hover:text-ink">
                 Picks
               </Link>
+              {admin ? (
+                <Link href="/admin" className="rounded-md px-2 py-2 text-sm text-ink hover:bg-line">
+                  Admin
+                </Link>
+              ) : null}
               {session ? (
                 <form action={signOutAction}>
                   <button className="rounded-md px-2 py-2 text-sm text-secondary hover:bg-line hover:text-ink">Sign out</button>

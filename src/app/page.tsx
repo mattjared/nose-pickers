@@ -56,7 +56,7 @@ function PicksView({
   preview?: boolean
   notice?: string
 }) {
-  const pickMap = new Map(picks.map((pick) => [pick.game_id + ":" + pick.member_id, pick.picked_team]))
+  const pickMap = new Map(picks.map((pick) => [pick.game_id + ":" + pick.member_id, pick.picked_team_id]))
   const openGames = games.filter((game) => Date.parse(game.starts_at) > Date.now())
   const needsPick = openGames.filter((game) => !pickMap.get(game.id + ":" + memberId))
   const featured = needsPick[0] ?? openGames[0] ?? null
@@ -91,7 +91,7 @@ function PicksView({
           </div>
           {admin && !preview ? <MemberSelect members={members} memberId={memberId} /> : null}
           {!admin || preview ? <input type="hidden" name="memberId" value={memberId} /> : null}
-          <Matchup sport={featured.sport} away={featured.away_team} home={featured.home_team} selected={myFeaturedPick} locked={isLocked(featured)} preview={preview} layout="hero" />
+          <Matchup sport={featured.sport} away={featured.away_team} awayTeamId={featured.away_team_id} awayLogoUrl={featured.away_team_logo_url} home={featured.home_team} homeTeamId={featured.home_team_id} homeLogoUrl={featured.home_team_logo_url} selected={myFeaturedPick} locked={isLocked(featured)} preview={preview} layout="hero" />
           <GameResult game={featured} />
           <FamilyPicks game={featured} members={members} picks={picks} show={admin && !preview} />
         </form>
@@ -159,7 +159,7 @@ function GameRow({
       <form action={preview ? undefined : savePickAction}>
         <input type="hidden" name="gameId" value={game.id} />
         {admin && !preview ? <MemberSelect members={members} memberId={memberId} /> : <input type="hidden" name="memberId" value={memberId} />}
-        <Matchup sport={game.sport} away={game.away_team} home={game.home_team} selected={myPick} locked={isLocked(game)} preview={preview} layout="row" />
+        <Matchup sport={game.sport} away={game.away_team} awayTeamId={game.away_team_id} awayLogoUrl={game.away_team_logo_url} home={game.home_team} homeTeamId={game.home_team_id} homeLogoUrl={game.home_team_logo_url} selected={myPick} locked={isLocked(game)} preview={preview} layout="row" />
         <GameResult game={game} />
         <FamilyPicks game={game} members={members} picks={picks} show={admin && !preview} />
       </form>
@@ -170,7 +170,11 @@ function GameRow({
 function Matchup({
   sport,
   away,
+  awayTeamId,
+  awayLogoUrl,
   home,
+  homeTeamId,
+  homeLogoUrl,
   selected,
   locked,
   preview,
@@ -178,7 +182,11 @@ function Matchup({
 }: {
   sport: string
   away: string
+  awayTeamId: string
+  awayLogoUrl: string | null
   home: string
+  homeTeamId: string
+  homeLogoUrl: string | null
   selected?: string
   locked: boolean
   preview: boolean
@@ -186,9 +194,9 @@ function Matchup({
 }) {
   return (
     <div className={layout === "hero" ? "grid grid-cols-2 items-stretch gap-2 sm:gap-3" : "grid items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"}>
-      <TeamPickButton sport={sport} team={away} selected={selected === away} locked={locked} preview={preview} layout={layout} side="Away" />
+      <TeamPickButton sport={sport} team={away} teamId={awayTeamId} logoUrl={awayLogoUrl} selected={selected === awayTeamId} locked={locked} preview={preview} layout={layout} side="Away" />
       {layout === "row" ? <span className="text-center text-xs text-muted">at</span> : null}
-      <TeamPickButton sport={sport} team={home} selected={selected === home} locked={locked} preview={preview} layout={layout} side="Home" />
+      <TeamPickButton sport={sport} team={home} teamId={homeTeamId} logoUrl={homeLogoUrl} selected={selected === homeTeamId} locked={locked} preview={preview} layout={layout} side="Home" />
     </div>
   )
 }
@@ -196,7 +204,7 @@ function Matchup({
 function MemberSelect({ members, memberId }: { members: MemberOption[]; memberId: string }) {
   return (
     <label className="mb-3 flex flex-wrap items-center gap-2 text-sm text-secondary">
-      Enter pick for
+      Admin pick for
       <select name="memberId" defaultValue={memberId} className="field h-8 w-auto pr-8">
         {members.map((member) => (
           <option key={member.id} value={member.id}>
@@ -209,15 +217,13 @@ function MemberSelect({ members, memberId }: { members: MemberOption[]; memberId
 }
 
 function GameResult({ game }: { game: Game }) {
-  if (game.home_score === null || game.away_score === null) return null
+  if (!game.result_team_id) return null
   return (
     <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-secondary">
-      <span>Final</span>
-      <TeamInline sport={game.sport} team={game.away_team} />
-      <span className="tabular-nums text-ink">{game.away_score}</span>
-      <span aria-hidden="true">–</span>
-      <TeamInline sport={game.sport} team={game.home_team} />
-      <span className="tabular-nums text-ink">{game.home_score}</span>
+      <span>Winner</span><TeamInline sport={game.sport} team={game.result_team ?? ""} logoUrl={game.result_team_logo_url} />
+      {game.home_score !== null && game.away_score !== null ? (
+        <span className="text-muted">(final score {game.away_score}–{game.home_score})</span>
+      ) : null}
     </p>
   )
 }
@@ -233,7 +239,7 @@ function FamilyPicks({ game, members, picks, show }: { game: Game; members: Memb
         if (!pickedBy) return null
         return (
           <span key={pick.member_id}>
-            {pickedBy} <TeamInline sport={game.sport} team={pick.picked_team} />
+            {pickedBy} <TeamInline sport={game.sport} team={pick.picked_team} logoUrl={pick.picked_team_logo_url} />
           </span>
         )
       })}
@@ -242,7 +248,7 @@ function FamilyPicks({ game, members, picks, show }: { game: Game; members: Memb
 }
 
 function GameStatus({ game }: { game: Game }) {
-  const final = game.home_score !== null && game.away_score !== null
+  const final = game.result_team_id !== null
   const locked = isLocked(game)
   const label = final ? "Final" : locked ? "Locked" : "Open"
   const color = final ? "bg-positive" : locked ? "bg-muted" : "bg-accent"
@@ -285,9 +291,8 @@ function getLeaders(games: Game[], members: Awaited<ReturnType<typeof getFamilyM
   for (const pick of picks) {
     const game = byId.get(pick.game_id)
     const standing = score.get(pick.member_id)
-    if (!game || !standing || game.home_score === null || game.away_score === null || game.home_score === game.away_score) continue
-    const winner = game.home_score > game.away_score ? game.home_team : game.away_team
-    if (pick.picked_team === winner) standing.points += 1
+    if (!game || !standing || !game.result_team_id) continue
+    if (pick.picked_team_id === game.result_team_id) standing.points += 1
   }
   return [...score.values()].sort((a, b) => b.points - a.points || a.name.localeCompare(b.name))
 }
@@ -352,9 +357,17 @@ function PreviewDashboard() {
     {
       id: "preview-nfl",
       sport: "NFL",
+      season_label: String(new Date().getFullYear()),
       week_label: "Week 16",
+      away_team_id: "preview-packers",
+      home_team_id: "preview-bears",
       away_team: "Green Bay Packers",
+      away_team_logo_url: null,
       home_team: "Chicago Bears",
+      home_team_logo_url: null,
+      result_team_id: null,
+      result_team: null,
+      result_team_logo_url: null,
       starts_at: soon,
       home_score: null,
       away_score: null,
@@ -362,9 +375,17 @@ function PreviewDashboard() {
     {
       id: "preview-nba",
       sport: "NBA",
+      season_label: String(new Date().getFullYear()),
       week_label: "Tonight",
+      away_team_id: "preview-bulls",
+      home_team_id: "preview-cavs",
       away_team: "Chicago Bulls",
+      away_team_logo_url: null,
       home_team: "Cleveland Cavaliers",
+      home_team_logo_url: null,
+      result_team_id: null,
+      result_team: null,
+      result_team_logo_url: null,
       starts_at: later,
       home_score: null,
       away_score: null,
@@ -377,7 +398,7 @@ function PreviewDashboard() {
       memberId="preview"
       members={[]}
       games={games}
-      picks={[{ game_id: "preview-nfl", member_id: "preview", picked_team: "Green Bay Packers" }]}
+      picks={[{ game_id: "preview-nfl", member_id: "preview", picked_team_id: "preview-packers", picked_team: "Green Bay Packers", picked_team_logo_url: null }]}
       leaders={[]}
       preview
       notice="Preview only. Connect the database to save picks, scores, and standings."

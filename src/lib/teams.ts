@@ -1,4 +1,4 @@
-export const PRO_SPORTS = ["NFL", "NBA", "MLB", "NHL", "WNBA"] as const
+export const PRO_SPORTS = ["NFL", "NBA", "MLB", "NHL", "WNBA", "Premier League"] as const
 
 export type ProSport = (typeof PRO_SPORTS)[number]
 
@@ -8,7 +8,7 @@ export type Team = {
   name: string
   abbr: string
   label: string
-  logo: string
+  logoUrl: string | null
 }
 
 /** [city, nickname, ESPN abbreviation, extra names people actually type] */
@@ -151,6 +151,7 @@ const ROSTER: Record<ProSport, [string, string, string, string[]?][]> = {
     ["Connecticut", "Sun", "con"],
     ["Dallas", "Wings", "dal"],
     ["Golden State", "Valkyries", "gs"],
+    ["Houston", "Comets", "hou"],
     ["Indiana", "Fever", "ind"],
     ["Las Vegas", "Aces", "lv"],
     ["Los Angeles", "Sparks", "la"],
@@ -161,6 +162,28 @@ const ROSTER: Record<ProSport, [string, string, string, string[]?][]> = {
     ["Seattle", "Storm", "sea"],
     ["Toronto", "Tempo", "tor"],
     ["Washington", "Mystics", "wsh"],
+  ],
+  "Premier League": [
+    ["", "AFC Bournemouth", "bou"],
+    ["", "Arsenal", "ars"],
+    ["", "Aston Villa", "avl"],
+    ["", "Brentford", "bre"],
+    ["", "Brighton & Hove Albion", "bha"],
+    ["", "Chelsea", "che"],
+    ["", "Coventry City", "cov"],
+    ["", "Crystal Palace", "cry"],
+    ["", "Everton", "eve"],
+    ["", "Fulham", "ful"],
+    ["", "Hull City", "hul"],
+    ["", "Ipswich Town", "ips"],
+    ["", "Leeds United", "lee"],
+    ["", "Liverpool", "liv"],
+    ["", "Manchester City", "mci"],
+    ["", "Manchester United", "mun"],
+    ["", "Newcastle United", "new"],
+    ["", "Nottingham Forest", "nfo"],
+    ["", "Sunderland", "sun"],
+    ["", "Tottenham Hotspur", "tot", ["spurs"]],
   ],
 }
 
@@ -186,8 +209,7 @@ function buildTeams() {
         name,
         abbr,
         label,
-        // Keep team marks local and dependable; no third-party image host needed.
-        logo: "",
+        logoUrl: null,
       }
       teams.push(team)
       for (const key of [label, name, abbr, ...extra]) {

@@ -18,7 +18,7 @@ export async function savePickAction(formData: FormData) {
 
   const gameId = String(formData.get("gameId") ?? "")
   const requestedMemberId = String(formData.get("memberId") ?? "")
-  const pickedTeam = String(formData.get("pickedTeam") ?? "")
+  const pickedTeamId = String(formData.get("pickedTeamId") ?? "")
   const admin = await isAdmin(session)
   const targetMemberId = admin ? requestedMemberId : member.id
   if (!targetMemberId) return
@@ -26,15 +26,15 @@ export async function savePickAction(formData: FormData) {
   const [members, games] = await Promise.all([getFamilyMembers(), getGames()])
   const targetExists = members.some((familyMember) => familyMember.id === targetMemberId)
   const game = games.find((item) => item.id === gameId)
-  if (!targetExists || !game || (pickedTeam !== game.home_team && pickedTeam !== game.away_team)) return
+  if (!targetExists || !game || (pickedTeamId !== game.home_team_id && pickedTeamId !== game.away_team_id)) return
   if (Date.parse(game.starts_at) <= Date.now()) return
 
   await pool.query(
-    `INSERT INTO picks (game_id, member_id, picked_team, updated_by)
+    `INSERT INTO picks (game_id, member_id, picked_team_id, updated_by)
      VALUES ($1, $2, $3, $4)
      ON CONFLICT (game_id, member_id) DO UPDATE
-       SET picked_team = EXCLUDED.picked_team, updated_by = EXCLUDED.updated_by, updated_at = now()`,
-    [gameId, targetMemberId, pickedTeam, session.user.id],
+       SET picked_team_id = EXCLUDED.picked_team_id, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+    [gameId, targetMemberId, pickedTeamId, session.user.id],
   )
   revalidatePath("/")
 }

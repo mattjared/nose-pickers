@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { redirect } from "next/navigation"
+import { Landing } from "@/app/landing"
 import { GameCard, type GameCardData, type GameSide } from "@/components/game-card"
 import { SportTabs } from "@/components/sport-tabs"
 import { WeekSelect } from "@/components/week-select"
@@ -22,7 +22,8 @@ export default async function PicksPage({ searchParams }: { searchParams: Promis
   }
 
   const { session, member } = await getCurrentMember()
-  if (!session) redirect("/login")
+  // Signed-out visitors get the marketing page, not a jump to the sign-in form.
+  if (!session) return <Landing />
   // Every account becomes a player automatically; this only shows if that step failed.
   if (!member) return <SetupTrouble name={session.user.name} />
 

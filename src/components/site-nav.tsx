@@ -23,7 +23,7 @@ export function SiteNav({ signedIn, admin, name, signOutAction }: { signedIn: bo
     if (pathname === "/login") return null
     return (
       <Link href="/login" className={`button h-9 px-3 ${FOCUS}`}>
-        Sign in
+        Sign in / Sign up
       </Link>
     )
   }

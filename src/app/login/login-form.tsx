@@ -3,9 +3,9 @@
 import { useState } from "react"
 import { authClient } from "@/lib/auth-client"
 
-export function LoginForm({ inviteCode = "" }: { inviteCode?: string }) {
+export function LoginForm({ inviteCode = "", startOnSignUp = false }: { inviteCode?: string; startOnSignUp?: boolean }) {
   // Someone who arrives from an invite link is new, so start on "Create account".
-  const [mode, setMode] = useState<"sign-in" | "sign-up">(inviteCode ? "sign-up" : "sign-in")
+  const [mode, setMode] = useState<"sign-in" | "sign-up">(startOnSignUp ? "sign-up" : "sign-in")
   const [message, setMessage] = useState("")
   const [busy, setBusy] = useState(false)
 

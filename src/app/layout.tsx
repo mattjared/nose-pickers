@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 import Link from "next/link"
 import { signOutAction } from "@/app/actions"
+import { BrandMark } from "@/app/brand-mark"
+import { SiteNav } from "@/components/site-nav"
 import { appConfigured } from "@/lib/db"
 import { getCurrentMember, isAdmin } from "@/lib/family"
 import "./globals.css"
@@ -49,29 +51,13 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           Skip to content
         </a>
         <header className="sticky top-0 z-10 bg-canvas/90 shadow-hairline backdrop-blur-md">
-          <div className="mx-auto flex h-16 w-full max-w-[1200px] items-center justify-between px-6">
-            <Link href="/" className="text-sm font-medium tracking-[-0.02em]">
-              Nose Pickers
+          <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6">
+            <Link href="/" className="flex shrink-0 items-center gap-2.5 rounded-md text-[15px] font-medium tracking-[-0.02em] focus-visible:shadow-[0_0_0_2px_#fff,0_0_0_4px_#0072f5]">
+              <BrandMark size={24} />
+              {/* The name gives way to the links on a phone; the mark still links home. */}
+              <span className={session ? "sr-only sm:not-sr-only" : undefined}>Nose Pickers</span>
             </Link>
-            <nav aria-label="Main" className="flex items-center gap-1">
-              <Link href="/" className="rounded-md px-2 py-2 text-sm text-secondary hover:bg-line hover:text-ink">
-                Picks
-              </Link>
-              {admin ? (
-                <Link href="/admin" className="rounded-md px-2 py-2 text-sm text-ink hover:bg-line">
-                  Admin
-                </Link>
-              ) : null}
-              {session ? (
-                <form action={signOutAction}>
-                  <button className="rounded-md px-2 py-2 text-sm text-secondary hover:bg-line hover:text-ink">Sign out</button>
-                </form>
-              ) : (
-                <Link href="/login" className="rounded-md px-2 py-2 text-sm text-secondary hover:bg-line hover:text-ink">
-                  Sign in
-                </Link>
-              )}
-            </nav>
+            <SiteNav signedIn={Boolean(session)} admin={admin} name={member?.display_name ?? null} signOutAction={signOutAction} />
           </div>
         </header>
         <div id="main">{children}</div>

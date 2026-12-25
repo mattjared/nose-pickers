@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth"
 import { APIError, createAuthMiddleware } from "better-auth/api"
 import { nextCookies } from "better-auth/next-js"
 import { databaseConfigured, pool } from "@/lib/db"
+import { enrollFamilyMember } from "@/lib/enroll"
 
 const localSecret = "nose-pickers-local-secret-change-before-deploy-2026"
 
@@ -31,7 +32,7 @@ export const auth = betterAuth({
           message:
             adminEmail && email === adminEmail
               ? "The admin account needs its private setup code."
-              : "Ask the family admin for the invite code.",
+              : "That family code isn’t right. Ask whoever invited you for it.",
         })
       }
     }),
@@ -41,17 +42,8 @@ export const auth = betterAuth({
       create: {
         after: async (user) => {
           if (!databaseConfigured) return
-          const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase()
-          if (adminEmail && user.email.toLowerCase() === adminEmail) {
-            await pool.query(
-              `INSERT INTO family_members (user_id, display_name, email, role)
-               VALUES ($1, $2, $3, 'admin')
-               ON CONFLICT (email) DO UPDATE
-                 SET user_id = EXCLUDED.user_id, display_name = EXCLUDED.display_name, role = 'admin'
-                 WHERE family_members.user_id IS NULL OR family_members.user_id = EXCLUDED.user_id`,
-              [user.id, user.name, user.email.toLowerCase()],
-            )
-          }
+          // Sign-up already required the invite code, so the new account becomes a player right away.
+          await enrollFamilyMember(user)
         },
       },
     },

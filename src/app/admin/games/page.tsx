@@ -22,8 +22,8 @@ export default async function GamesPage() {
   const rest = games.filter((game) => !awaiting.includes(game))
 
   return (
-    <main className="mx-auto w-full max-w-[1200px] px-6 pt-12 pb-24 sm:pt-16">
-      <AdminHeading active="/admin/games" title="Game management" description="Create matchups by choosing saved teams. When a game ends, pick the winner from one dropdown — it saves on the spot, and the score is optional." />
+    <main className="mx-auto w-full max-w-[1200px] px-4 pt-10 pb-24 sm:px-6 sm:pt-16">
+      <AdminHeading active="/admin/games" title="Games & results" description="Create matchups by choosing saved teams. When a game ends, pick the winner from one dropdown — it saves on the spot, and the score is optional." />
       <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(16rem,0.7fr)_minmax(0,1.3fr)]">
         <section aria-labelledby="add-game">
           <h2 id="add-game" className="text-lg font-medium">Add a game</h2>

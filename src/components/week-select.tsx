@@ -1,28 +1,37 @@
 "use client"
 
 /**
- * The week / day picker on the picks route. A GET form sends the chosen week (and
- * the current sport) to the server; it navigates on change, and without scripting
- * the CSS-hidden fallback button does the same job.
+ * A dropdown that changes what a page shows: the week on the picks page, the week
+ * or season on the scoreboard. It is a GET form, so the choice lives in the URL.
+ * It navigates on change, and without scripting the CSS-hidden fallback button
+ * does the same job. `keep` carries the other choices (such as the sport) along.
  */
 export function WeekSelect({
-  sport,
+  action = "/",
+  name = "week",
+  label = "Week or day",
   value,
   options,
+  keep = {},
 }: {
-  sport: string
+  action?: string
+  name?: string
+  label?: string
   value: string
   options: { value: string; label: string }[]
+  keep?: Record<string, string>
 }) {
   return (
-    <form action="/" method="get" className="flex min-w-0 items-center gap-2">
-      <input type="hidden" name="sport" value={sport} />
-      <label htmlFor="week" className="sr-only">
-        Week or day
+    <form action={action} method="get" className="flex min-w-0 items-center gap-2">
+      {Object.entries(keep).map(([key, kept]) => (
+        <input key={key} type="hidden" name={key} value={kept} />
+      ))}
+      <label htmlFor={`select-${name}`} className="sr-only">
+        {label}
       </label>
       <select
-        id="week"
-        name="week"
+        id={`select-${name}`}
+        name={name}
         key={value}
         defaultValue={value}
         onChange={(event) => event.currentTarget.form?.requestSubmit()}

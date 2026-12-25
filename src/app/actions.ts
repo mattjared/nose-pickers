@@ -18,14 +18,16 @@ export async function savePickAction(formData: FormData) {
 }
 
 /**
- * Pick manager entry point: the game and member are bound per row, so changing the
- * single select is the whole interaction. An empty team value clears the pick.
+ * Admin entry point (Admin → Enter picks): the game and member are bound per row,
+ * so changing the single select is the whole interaction. An empty team value
+ * clears the pick. An admin may use it after a game has started, to fix a pick
+ * that was entered wrong or never entered; for anyone else the lock still holds.
  */
 export async function setPickAction(gameId: string, memberId: string, formData: FormData) {
-  await savePick(gameId, memberId, String(formData.get("pickedTeamId") ?? ""))
+  await savePick(gameId, memberId, String(formData.get("pickedTeamId") ?? ""), { adminOverride: true })
 }
 
-async function savePick(gameId: string, requestedMemberId: string, pickedTeamId: string) {
+async function savePick(gameId: string, requestedMemberId: string, pickedTeamId: string, { adminOverride = false } = {}) {
   const { session, member } = await getCurrentMember()
   if (!session || !member) redirect("/login")
 
@@ -38,7 +40,8 @@ async function savePick(gameId: string, requestedMemberId: string, pickedTeamId:
   const game = games.find((item) => item.id === gameId)
   if (!targetExists || !game) return
   if (pickedTeamId && pickedTeamId !== game.home_team_id && pickedTeamId !== game.away_team_id) return
-  if (Date.parse(game.starts_at) <= Date.now()) return
+  // Picks lock at kickoff. Only an admin, and only from the admin screen, can get past that.
+  if (Date.parse(game.starts_at) <= Date.now() && !(admin && adminOverride)) return
 
   if (pickedTeamId) {
     await pool.query(
@@ -55,4 +58,5 @@ async function savePick(gameId: string, requestedMemberId: string, pickedTeamId:
   revalidatePath("/")
   revalidatePath("/admin")
   revalidatePath("/admin/picks")
+  revalidatePath("/scoreboard")
 }

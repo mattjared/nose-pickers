@@ -79,11 +79,12 @@ Use separate Vercel environment scopes deliberately:
 
 ## Family use
 
-- Family members create an account with their name, email, password, and invite code.
-- In **Admin panel → Family members**, add a player without a login, or link an existing account after that person signs up.
+- Family members create an account with their name, email, password, and the family code. They become a player immediately and can pick straight away; no admin step is needed. **Admin → Players** shows an invite link that opens the sign-up page with the code already filled in.
+- In **Admin → Players**, add a player only for someone who won’t sign in; you enter their picks in **Admin → Enter picks**. If you add their email and they sign up later, the account connects to that player by itself. The first player ever created, and the `ADMIN_EMAIL` account, are admins.
 - Add matchups by selecting saved teams and setting the event/week and start time. Team names are selected from the catalog, not retyped for each game. Add a new or college team once under Game management → Team catalog. Picks lock when each game starts.
+- **Scoreboard** (in the header) shows the standings for a sport's whole season, with each player's right, wrong and unpicked games, and a week-by-week table of points. Its dropdown switches from the whole season to any single week, and a season dropdown appears once a sport has more than one season.
 - Set the winning team as the result. **Game management → Needs a result** lists finished games with no winner yet, most recent first; choosing a team in that game's single **Winner** dropdown saves immediately. Final scores are optional, live behind the "Final score" toggle on each game, and do not determine the winner. The leaderboard gives one point for a pick matching the selected winner.
-- **Admin panel → Pick manager** groups open games by week and gives every player one dropdown per game. Changing that dropdown saves the pick immediately; choosing "No pick" clears it. Picks lock when a game starts, so locked games are not listed there.
+- **Admin panel → Pick manager** groups open games by week and gives every player one dropdown per game. Changing that dropdown saves the pick immediately; choosing "No pick" clears it. Picks lock for players when a game starts. An admin can still set, change or clear anyone’s pick after that from this screen, where started games are marked; the scoreboard updates to match.
 
 ## Manual data import
 

@@ -133,24 +133,6 @@ export async function updateFamilyMemberAction(formData: FormData) {
   refreshAdmin()
 }
 
-export async function linkAccountAction(formData: FormData) {
-  await requireAdmin()
-  const memberId = text(formData, "memberId", 80)
-  const userId = text(formData, "userId", 160)
-  if (!memberId || !userId) return
-  await pool.query(
-    `UPDATE family_members SET user_id = $2
-     WHERE id = $1
-       AND (user_id IS NULL OR user_id = $2)
-       AND NOT EXISTS (
-         SELECT 1 FROM family_members other_member
-         WHERE other_member.user_id = $2 AND other_member.id <> $1
-       )`,
-    [memberId, userId],
-  )
-  refreshAdmin()
-}
-
 function text(formData: FormData, key: string, maxLength: number) {
   const value = formData.get(key)
   return typeof value === "string" ? value.trim().slice(0, maxLength) : ""
@@ -168,4 +150,5 @@ function refreshAdmin() {
   revalidatePath("/admin/accounts")
   revalidatePath("/admin/games")
   revalidatePath("/admin/picks")
+  revalidatePath("/scoreboard")
 }

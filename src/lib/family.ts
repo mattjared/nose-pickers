@@ -2,6 +2,7 @@ import "server-only"
 import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { pool } from "@/lib/db"
+import { enrollFamilyMember } from "@/lib/enroll"
 
 export type Session = NonNullable<Awaited<ReturnType<typeof auth.api.getSession>>>
 export type FamilyMember = { id: string; display_name: string; email: string | null; user_id: string | null; role: "admin" | "member" }
@@ -33,11 +34,20 @@ export async function getSession(): Promise<Session | null> {
 export async function getCurrentMember(): Promise<{ session: Session | null; member: FamilyMember | null }> {
   const session = await getSession()
   if (!session) return { session: null, member: null }
-  const result = await pool.query<FamilyMember>(
-    `SELECT id, display_name, email, user_id, role FROM family_members WHERE user_id = $1 LIMIT 1`,
-    [session.user.id],
-  )
-  return { session, member: result.rows[0] ?? null }
+  const find = async () =>
+    (await pool.query<FamilyMember>(`SELECT id, display_name, email, user_id, role FROM family_members WHERE user_id = $1 LIMIT 1`, [session.user.id])).rows[0] ?? null
+
+  let member = await find()
+  if (!member) {
+    // An account from before sign-up enrolled people automatically: enroll it now.
+    try {
+      await enrollFamilyMember(session.user)
+      member = await find()
+    } catch (error) {
+      console.error("Could not enroll family member", error)
+    }
+  }
+  return { session, member }
 }
 
 export async function getTeams() {

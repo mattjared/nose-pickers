@@ -3,8 +3,9 @@
 import { useState } from "react"
 import { authClient } from "@/lib/auth-client"
 
-export function LoginForm() {
-  const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in")
+export function LoginForm({ inviteCode = "" }: { inviteCode?: string }) {
+  // Someone who arrives from an invite link is new, so start on "Create account".
+  const [mode, setMode] = useState<"sign-in" | "sign-up">(inviteCode ? "sign-up" : "sign-in")
   const [message, setMessage] = useState("")
   const [busy, setBusy] = useState(false)
 
@@ -26,15 +27,15 @@ export function LoginForm() {
       }
 
       const name = String(formData.get("name") ?? "").trim()
-      const inviteCode = String(formData.get("inviteCode") ?? "")
+      const code = String(formData.get("inviteCode") ?? "").trim()
       const result = await authClient.signUp.email(
         { name, email, password },
-        { headers: { "x-family-invite-code": inviteCode } },
+        { headers: { "x-family-invite-code": code } },
       )
       if (result.error) {
         setMessage(
           result.error.status === 403
-            ? "That code didn’t match. Ask the family admin for the right code."
+            ? "That family code didn’t match. Ask whoever invited you for the right one."
             : result.error.message || "We couldn’t create that account. Try again.",
         )
         return
@@ -59,7 +60,7 @@ export function LoginForm() {
         minLength={10}
         required
       />
-      {mode === "sign-up" ? <Field label="Family invite code" name="inviteCode" autoComplete="off" required /> : null}
+      {mode === "sign-up" ? <Field label="Family code" name="inviteCode" autoComplete="off" defaultValue={inviteCode} required /> : null}
       {message ? (
         <p id="login-message" role="alert" className="text-sm text-danger">
           {message}
@@ -76,7 +77,7 @@ export function LoginForm() {
         }}
         className="justify-self-start text-sm text-accent hover:underline"
       >
-        {mode === "sign-in" ? "Create an account" : "Sign in instead"}
+        {mode === "sign-in" ? "New here? Create an account" : "Already have an account? Sign in"}
       </button>
     </form>
   )

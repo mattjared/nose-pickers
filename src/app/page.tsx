@@ -84,9 +84,9 @@ function PicksView({
   const pickers = (game: Game, teamId: string) =>
     locked(game)
       ? picks
-          .filter((pick) => pick.game_id === game.id && pick.picked_team_id === teamId && nameOf.has(pick.member_id))
-          .map((pick) => nameOf.get(pick.member_id)!)
-          .sort((a, b) => (a === "You" ? -1 : b === "You" ? 1 : a.localeCompare(b)))
+        .filter((pick) => pick.game_id === game.id && pick.picked_team_id === teamId && nameOf.has(pick.member_id))
+        .map((pick) => nameOf.get(pick.member_id)!)
+        .sort((a, b) => (a === "You" ? -1 : b === "You" ? 1 : a.localeCompare(b)))
       : []
 
   const side = (game: Game, home: boolean): GameSide => {
@@ -152,6 +152,7 @@ function PicksView({
       {open.length ? (
         <div className="mt-6">
           <div className="flex items-baseline justify-between gap-4 text-sm">
+            <p>Tap or click the team you think will win each game and that's it. You can change your mind any time before a game starts. </p>
             <p className="font-medium">
               {picked} of {open.length} picked
             </p>

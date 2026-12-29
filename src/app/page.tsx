@@ -152,7 +152,6 @@ function PicksView({
       {open.length ? (
         <div className="mt-6">
           <div className="flex items-baseline justify-between gap-4 text-sm">
-            <p>Tap or click the team you think will win each game and that's it. You can change your mind any time before a game starts. </p>
             <p className="font-medium">
               {picked} of {open.length} picked
             </p>
